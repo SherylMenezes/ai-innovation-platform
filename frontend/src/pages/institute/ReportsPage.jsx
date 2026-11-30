@@ -8,6 +8,7 @@ import { RANGES, buildReport, reportTables } from "./reportsData";
 import { exportReportExcel, exportReportPdf } from "./reportExport";
 import { sampleDashboard } from "./sampleData";
 import { getClassOptions } from "./studentsData";
+import reportsArt from "../../assets/institute-reports.webp";
 import "./Students.css";
 import "./Groups.css";
 import "./InstituteModules.css";
@@ -66,6 +67,7 @@ export default function ReportsPage() {
       <PageHero
         eyebrow={`Insights · ${instituteName}`}
         title="Reports"
+        art={reportsArt}
         summary={`${report.filters.rangeLabel} · ${report.filters.classLabel}`}
         description="Submission, completion, score, badge and AI usage reports, benchmarked against the platform."
         actions={

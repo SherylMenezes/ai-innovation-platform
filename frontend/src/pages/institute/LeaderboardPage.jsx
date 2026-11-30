@@ -9,6 +9,7 @@ import { DEFAULT_CHANNELS, listNotifications, sendNotification } from "./notific
 import { sampleDashboard } from "./sampleData";
 import { awardXp, getClassOptions, listStudents } from "./studentsData";
 import { avatarTone, formatXp, initials } from "./studentFormat";
+import leaderboardArt from "../../assets/institute-leaderboard.webp";
 import "./Students.css";
 import "./Groups.css";
 import "./InstituteModules.css";
@@ -115,6 +116,7 @@ export default function LeaderboardPage() {
       <PageHero
         eyebrow={`Insights · ${sampleDashboard.institute_name}`}
         title="Leaderboard"
+        art={leaderboardArt}
         summary={live ? "Live · rankings update as scores come in" : "Paused · rankings are not updating"}
         description="Rank students by XP and scores across the institute, a class, a challenge or a team."
         actions={

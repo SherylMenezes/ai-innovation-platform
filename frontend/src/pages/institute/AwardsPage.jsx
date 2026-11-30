@@ -13,6 +13,7 @@ import { rankings } from "./leaderboardData";
 import { listNotifications } from "./notificationsData";
 import { sampleDashboard } from "./sampleData";
 import { avatarTone, formatDate, formatXp, initials } from "./studentFormat";
+import awardsArt from "../../assets/institute-awards.webp";
 import "./Students.css";
 import "./Groups.css";
 import "./InstituteModules.css";
@@ -70,6 +71,7 @@ export default function AwardsPage() {
       <PageHero
         eyebrow={`Insights · ${instituteName}`}
         title="Awards"
+        art={awardsArt}
         summary={`${awards.length} awards · ${recs.length} given · ${certificates.length} certificates issued`}
         description="Create innovation awards, recognise top students and teams, and issue PDF certificates."
         actions={
