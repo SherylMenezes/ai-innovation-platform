@@ -22,12 +22,14 @@ from fastapi.responses import FileResponse
 from sqlalchemy import inspect
 
 from app.database import Base, SessionLocal, engine, warm_up_pool
-from app.models import challenge, evaluation, gamification, ideation, mentor, notification, otp, user
+from app.models import audit_log, challenge, evaluation, gamification, ideation, mentor, notification, organization, otp, user
 from app.seed_data import seed_badges, seed_challenges
 
 from app.routers import (
+    admin as admin_router,
     ai as ai_router,
     auth,
+    auth_portal,
     challenges as challenges_router,
     dashboard as dashboard_router,
     evaluation as evaluation_router,
@@ -97,6 +99,8 @@ app.add_middleware(
 
 # Register all API routers
 app.include_router(auth.router)
+app.include_router(auth_portal.router)  # institute / company / admin sign-up and login
+app.include_router(admin_router.router)  # /api/admin/*
 app.include_router(user_router.router)
 app.include_router(ai_router.router)
 app.include_router(challenges_router.router)

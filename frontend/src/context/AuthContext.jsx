@@ -8,7 +8,9 @@ import {
 } from "react";
 
 import {
+  getPortalMe,
   getProfile,
+  PORTAL_ROLES,
 } from "../api/authClient";
 
 import {
@@ -26,6 +28,22 @@ const STORAGE_KEY = "auth.tokens";
 const USER_CACHE_KEY = "auth.user";
 
 const AuthContext = createContext(null);
+
+
+/*
+ * Loads the signed-in user. Institute, company and admin accounts also get
+ * their permissions and organization from /api/auth/portal/me.
+ */
+async function loadUser(accessToken, knownProfile) {
+  const profile =
+    knownProfile || (await getProfile(accessToken));
+
+  if (PORTAL_ROLES.has(profile?.role)) {
+    return getPortalMe(accessToken);
+  }
+
+  return profile;
+}
 
 
 function readStoredTokens() {
@@ -133,7 +151,7 @@ export function AuthProvider({ children }) {
     }
 
 
-    getProfile(tokens.access_token)
+    loadUser(tokens.access_token)
       .then((profile) => {
         setUser(profile);
         writeCache(
@@ -150,11 +168,10 @@ export function AuthProvider({ children }) {
           const newTokens =
             await refreshSession();
 
-          const profile =
-            newTokens.user ||
-            (await getProfile(
-              newTokens.access_token
-            ));
+          const profile = await loadUser(
+            newTokens.access_token,
+            newTokens.user
+          );
 
           setTokens(newTokens);
           setUser(profile);

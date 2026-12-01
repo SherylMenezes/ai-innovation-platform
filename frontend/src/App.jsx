@@ -4,6 +4,7 @@ import "./App.css";
 import DashboardOverview from "./pages/dashboard/DashboardOverview";
 import InstitutePanel from "./pages/institute/InstitutePanel";
 import CompanyPanel from "./pages/company/CompanyPanel";
+import AdminPanel from "./pages/admin/AdminPanel";
 import ChallengeCatalog from "./pages/challenges/ChallengeCatalog";
 import ProblemCanvas from "./pages/canvas/ProblemCanvas";
 import IdeatePage from "./pages/ideation/IdeatePage";
@@ -28,9 +29,11 @@ const WORKFLOW_TABS = new Set(["canvas", "ideation", "evaluation", "submission"]
 const TOAST_DURATION_MS = 4000;
 
 // Roles that get their own full-screen panel instead of the student workspace.
-// The backend doesn't create these roles yet; this takes effect once it does.
-const INSTITUTION_ROLES = new Set(["institution", "institution_admin"]);
+// The backend's role names are "institute", "company" and "admin"; the
+// others are kept so older accounts still land on the right panel.
+const INSTITUTION_ROLES = new Set(["institute", "institution", "institution_admin"]);
 const COMPANY_ROLES = new Set(["company", "company_admin"]);
+const ADMIN_ROLES = new Set(["admin"]);
 
 // [AI MENTOR] Stage names the mentor's coaching rules (llm_service.py) are
 // keyed on. Only used outside a challenge — inside one, the backend reads
@@ -53,8 +56,9 @@ function AppShell() {
   const [toasts, setToasts] = useState([]);
   // Logged-out screens: null = landing page, { role, mode } = that role's login / sign-up page.
   const [authView, setAuthView] = useState(null);
-  // TEMP: the role pages are UI only, so submitting one opens the existing
-  // AuthPage, which still does the real login. Remove once RoleAuthPage calls the API.
+  // TEMP: the student role page is still UI only, so submitting it opens the
+  // existing AuthPage, which does the real student login. Institute, company
+  // and admin pages call the portal auth API themselves.
   const [showLegacyAuth, setShowLegacyAuth] = useState(false);
   const canSeeInstitute = true; // TEMP: preview institute panel
 
@@ -62,7 +66,7 @@ function AppShell() {
   const levelRef = useRef(null);
   const toastSeq = useRef(0);
 
-  const { user, isAuthenticated, isLoading, logout, accessToken } = useAuth();
+  const { user, isAuthenticated, isLoading, logout, accessToken, loginWithTokens } = useAuth();
 
   // Clear the logged-out screens once someone signs in, so logging out returns to the landing page.
   useEffect(() => {
@@ -205,6 +209,7 @@ function AppShell() {
           onChangeRole={() => setAuthView(null)}
           onBack={() => setAuthView(null)}
           onSubmit={() => setShowLegacyAuth(true)}
+          onAuthenticated={loginWithTokens}
         />
       );
     }
@@ -213,10 +218,13 @@ function AppShell() {
 
   // Institution and company accounts land on their own panel.
   if (INSTITUTION_ROLES.has(user?.role)) {
-    return <InstitutePanel />;
+    return <InstitutePanel onLogout={handleLogout} />;
   }
   if (COMPANY_ROLES.has(user?.role)) {
-    return <CompanyPanel />;
+    return <CompanyPanel onLogout={handleLogout} />;
+  }
+  if (ADMIN_ROLES.has(user?.role)) {
+    return <AdminPanel onLogout={handleLogout} />;
   }
 
   // Authenticated workspace shell

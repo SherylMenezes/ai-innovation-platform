@@ -18,7 +18,8 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.models.user import User
+from app.models.organization import OrganizationStatus
+from app.models.user import User, UserRole
 
 
 oauth2_scheme = OAuth2PasswordBearer(
@@ -45,6 +46,19 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "leaderboard:view",
         "student:feedback",
     ],
+    "institute": [
+        "project:view",
+        "leaderboard:view",
+        "student:manage",
+        "cohort:manage",
+        "student:feedback",
+    ],
+    "company": [
+        "challenge:create",
+        "challenge:manage",
+        "talent:view",
+        "leaderboard:view",
+    ],
     "admin": [
         "project:view",
         "project:review",
@@ -52,7 +66,25 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
         "leaderboard:view",
         "user:manage",
         "student:feedback",
+        "organization:approve",
+        "challenge:approve",
+        "audit:view",
     ],
+}
+
+# Roles whose access depends on their organization being approved.
+ORGANIZATION_ROLES = {UserRole.INSTITUTE.value, UserRole.COMPANY.value}
+
+_ORG_STATUS_MESSAGES = {
+    OrganizationStatus.PENDING.value: (
+        "Your organization is awaiting approval by the platform team."
+    ),
+    OrganizationStatus.REJECTED.value: (
+        "Your organization's application was not approved."
+    ),
+    OrganizationStatus.SUSPENDED.value: (
+        "Your organization's access has been suspended."
+    ),
 }
 
 
@@ -132,6 +164,40 @@ def decode_token(token: str) -> dict:
         )
 
 
+def ensure_account_active(user: User) -> None:
+    """
+    Raise 403 if the account may not use the platform right now:
+    deactivated by an admin, or an institute/company account whose
+    organization is not (or no longer) approved.
+
+    Called at login, at token refresh and on every authenticated request,
+    so suspending an organization takes effect immediately.
+    """
+    if not user.is_active:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "This account has been deactivated.",
+        )
+
+    if user.role in ORGANIZATION_ROLES:
+        org = user.organization
+
+        if org is None:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "This account is not linked to an organization.",
+            )
+
+        if org.status != OrganizationStatus.APPROVED.value:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                _ORG_STATUS_MESSAGES.get(
+                    org.status,
+                    "Your organization cannot sign in right now.",
+                ),
+            )
+
+
 def get_current_user(
     token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -172,6 +238,8 @@ def get_current_user(
             "User email is not verified.",
         )
 
+    ensure_account_active(user)
+
     return user
 
 
@@ -180,6 +248,25 @@ def require_role(*roles: str):
         current_user: User = Depends(get_current_user),
     ) -> User:
         if current_user.role not in roles:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Insufficient permissions.",
+            )
+
+        return current_user
+
+    return dependency
+
+
+def require_permission(*permissions: str):
+    """Allow the request only if the user's role grants every permission."""
+
+    def dependency(
+        current_user: User = Depends(get_current_user),
+    ) -> User:
+        granted = set(get_permissions(current_user.role))
+
+        if not set(permissions) <= granted:
             raise HTTPException(
                 status.HTTP_403_FORBIDDEN,
                 "Insufficient permissions.",

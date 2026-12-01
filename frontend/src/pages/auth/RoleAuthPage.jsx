@@ -1,18 +1,27 @@
 import { useState } from "react";
 import { ROLES } from "./roles";
+import { generateOtp, portalLogin, registerOrganization } from "../../api/authClient";
 import "./RoleAuthPage.css";
 
 /**
- * Login / sign-up screen for one role. UI only for now: onSubmit receives
- * the form values so the real API calls can be wired in later.
+ * Login / sign-up screen for one role.
+ *
+ * Institution, company and admin talk to the portal auth API directly:
+ *   sign-up  -> email code (POST /api/auth/otp/generate)
+ *            -> POST /api/auth/{institute|company}/register (account starts "pending")
+ *   login    -> POST /api/auth/{institute|company|admin}/login -> onAuthenticated(tokens)
+ *
+ * The student form is still a UI preview: submitting it calls onSubmit, which
+ * opens the existing student AuthPage.
  *
  * Props:
- *   role          "student" | "institution" | "company" | "admin"
- *   mode          "login" | "signup"   (admin is always login)
- *   onModeChange  (mode) => void
- *   onChangeRole  () => void           back to the role picker
- *   onBack        () => void           back to the landing page
- *   onSubmit      ({ role, mode, method, values }) => void
+ *   role             "student" | "institution" | "company" | "admin"
+ *   mode             "login" | "signup"   (admin is always login)
+ *   onModeChange     (mode) => void
+ *   onChangeRole     () => void           back to the role picker
+ *   onBack           () => void           back to the landing page
+ *   onSubmit         ({ role, mode, method, values }) => void   (student only)
+ *   onAuthenticated  (tokens) => Promise   portal login succeeded
  */
 
 const LEVELS = [
@@ -22,12 +31,7 @@ const LEVELS = [
   { value: "professional", label: "Professional" },
 ];
 
-const INSTITUTION_TYPES = [
-  { value: "school", label: "School" },
-  { value: "college", label: "College" },
-  { value: "university", label: "University" },
-  { value: "incubator", label: "Incubator" },
-];
+const PORTAL_ROLES = new Set(["institution", "company", "admin"]);
 
 function Field({ id, label, hint, children }) {
   return (
@@ -39,9 +43,12 @@ function Field({ id, label, hint, children }) {
   );
 }
 
-function SignupFields({ role }) {
-  const common = (
+function StudentSignupFields() {
+  return (
     <>
+      <Field id="name" label="Full name">
+        <input id="name" name="name" autoComplete="name" required />
+      </Field>
       <div className="ra-row">
         <Field id="email" label="Email">
           <input id="email" name="email" type="email" autoComplete="email" required />
@@ -53,106 +60,158 @@ function SignupFields({ role }) {
       <Field id="password" label="Password" hint="At least 8 characters">
         <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
-    </>
-  );
-
-  if (role === "student") {
-    return (
-      <>
-        <Field id="name" label="Full name">
-          <input id="name" name="name" autoComplete="name" required />
-        </Field>
-        {common}
-        <div className="ra-row">
-          <Field id="level" label="Learning level">
-            <select id="level" name="academic_tier" defaultValue="" required>
-              <option value="" disabled>Select your level</option>
-              {LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-            </select>
-          </Field>
-          <Field id="invite" label="Institution code" hint="Optional, from your school or college">
-            <input id="invite" name="invite_code" autoComplete="off" placeholder="e.g. SXC-4821" />
-          </Field>
-        </div>
-      </>
-    );
-  }
-
-  if (role === "institution") {
-    return (
-      <>
-        <div className="ra-row">
-          <Field id="org" label="Institution name">
-            <input id="org" name="institution_name" autoComplete="organization" required />
-          </Field>
-          <Field id="type" label="Type">
-            <select id="type" name="institution_type" defaultValue="" required>
-              <option value="" disabled>Select type</option>
-              {INSTITUTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-          </Field>
-        </div>
-        <div className="ra-row">
-          <Field id="name" label="Your name">
-            <input id="name" name="name" autoComplete="name" required />
-          </Field>
-          <Field id="city" label="City">
-            <input id="city" name="city" autoComplete="address-level2" required />
-          </Field>
-        </div>
-        {common}
-      </>
-    );
-  }
-
-  // company
-  return (
-    <>
       <div className="ra-row">
-        <Field id="org" label="Company name">
-          <input id="org" name="company_name" autoComplete="organization" required />
+        <Field id="level" label="Learning level">
+          <select id="level" name="academic_tier" defaultValue="" required>
+            <option value="" disabled>Select your level</option>
+            {LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+          </select>
         </Field>
-        <Field id="industry" label="Industry">
-          <input id="industry" name="industry" placeholder="e.g. Healthcare" required />
+        <Field id="invite" label="Institution code" hint="Optional, from your school or college">
+          <input id="invite" name="invite_code" autoComplete="off" placeholder="e.g. SXC-4821" />
         </Field>
       </div>
-      <div className="ra-row">
-        <Field id="name" label="Your name">
-          <input id="name" name="name" autoComplete="name" required />
-        </Field>
-        <Field id="website" label="Website">
-          <input id="website" name="website" type="url" autoComplete="url" placeholder="https://" />
-        </Field>
-      </div>
-      {common}
     </>
   );
 }
 
-export default function RoleAuthPage({ role = "student", mode = "login", onModeChange, onChangeRole, onBack, onSubmit }) {
+// Matches POST /api/auth/{institute|company}/register. The inputs stay
+// mounted (only locked) once the code is sent, so their values are kept.
+function OrganizationSignupFields({ role, locked }) {
+  const orgLabel = role === "company" ? "Company name" : "Institution name";
+  return (
+    <fieldset className="ra-fieldset" disabled={locked}>
+      <div className="ra-row">
+        <Field id="org" label={orgLabel}>
+          <input id="org" name="organization_name" autoComplete="organization" minLength={2} maxLength={255} required />
+        </Field>
+        <Field id="website" label="Website" hint="Optional">
+          <input id="website" name="website" type="url" autoComplete="url" placeholder="https://" maxLength={255} />
+        </Field>
+      </div>
+      <Field id="name" label="Your name">
+        <input id="name" name="contact_name" autoComplete="name" minLength={2} maxLength={255} required />
+      </Field>
+      <div className="ra-row">
+        <Field id="email" label="Work email">
+          <input id="email" name="email" type="email" autoComplete="email" required />
+        </Field>
+        <Field id="password" label="Password" hint="At least 8 characters">
+          <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+        </Field>
+      </div>
+    </fieldset>
+  );
+}
+
+function codeSentText(email, data) {
+  const base = `We sent a 6-digit code to ${email}. Enter it below to finish signing up.`;
+  // The backend only returns debug_code when the email provider is "mock".
+  return data?.debug_code ? `${base} (Dev mode code: ${data.debug_code})` : base;
+}
+
+export default function RoleAuthPage({
+  role = "student",
+  mode = "login",
+  onModeChange,
+  onChangeRole,
+  onBack,
+  onSubmit,
+  onAuthenticated,
+}) {
   const meta = ROLES[role] ?? ROLES.student;
   const isAdmin = role === "admin";
+  const isPortal = PORTAL_ROLES.has(role);
   const isSignup = mode === "signup" && !isAdmin;
-  const [method, setMethod] = useState("password"); // "password" | "otp"; admins always use password + code
+  const [method, setMethod] = useState("password"); // student only: "password" | "otp"
   const [otpSent, setOtpSent] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(null); // { text, error? }
+  const [busy, setBusy] = useState(false);
+  const [registered, setRegistered] = useState(null); // backend sign-up message
+  const [signupEmail, setSignupEmail] = useState("");
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const values = Object.fromEntries(new FormData(e.currentTarget).entries());
-    if (onSubmit) {
-      onSubmit({ role, mode: isSignup ? "signup" : "login", method, values });
-    } else {
-      setNotice("UI preview only: connect this form to the auth API.");
+  const needsApproval = isSignup && isPortal;
+
+  const run = async (task) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await task();
+    } catch (err) {
+      setNotice({ text: err?.message || "Something went wrong. Please try again.", error: true });
+    } finally {
+      setBusy(false);
     }
   };
 
-  const sendOtp = () => {
-    setOtpSent(true);
-    setNotice("A 6-digit code has been sent (preview only).");
+  const sendSignupCode = (email) =>
+    run(async () => {
+      const data = await generateOtp(email, "email", "registration");
+      setSignupEmail(email);
+      setOtpSent(true);
+      setNotice({ text: codeSentText(email, data) });
+    });
+
+  const handlePortalSubmit = (values) => {
+    if (!isSignup) {
+      return run(async () => {
+        const tokens = await portalLogin(role, values.email.trim(), values.password);
+        await onAuthenticated?.(tokens);
+      });
+    }
+
+    if (!otpSent) {
+      return sendSignupCode(values.email.trim());
+    }
+
+    return run(async () => {
+      const data = await registerOrganization(role, {
+        organizationName: values.organization_name.trim(),
+        website: values.website?.trim(),
+        contactName: values.contact_name.trim(),
+        email: signupEmail,
+        password: values.password,
+        code: values.code.trim(),
+      });
+      setRegistered(data?.message || "Thanks for signing up. You can log in once your account is approved.");
+    });
   };
 
-  const needsApproval = isSignup && (role === "institution" || role === "company");
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const values = Object.fromEntries(new FormData(e.currentTarget).entries());
+
+    if (isPortal) {
+      // Disabled fieldsets leave their inputs out of FormData; read them directly.
+      if (isSignup && otpSent) {
+        for (const el of e.currentTarget.elements) {
+          if (el.name && !(el.name in values)) values[el.name] = el.value;
+        }
+      }
+      handlePortalSubmit(values);
+      return;
+    }
+
+    if (onSubmit) {
+      onSubmit({ role, mode: isSignup ? "signup" : "login", method, values });
+    } else {
+      setNotice({ text: "UI preview only: connect this form to the auth API." });
+    }
+  };
+
+  const sendStudentOtp = () => {
+    setOtpSent(true);
+    setNotice({ text: "A 6-digit code has been sent (preview only)." });
+  };
+
+  const submitLabel = busy
+    ? "Please wait…"
+    : isSignup
+      ? isPortal && !otpSent
+        ? "Send verification code"
+        : `Create ${meta.label.toLowerCase()} account`
+      : "Sign in";
 
   return (
     <div className={`ra-page ra-page--${meta.key}`}>
@@ -183,97 +242,148 @@ export default function RoleAuthPage({ role = "student", mode = "login", onModeC
 
       <main className="ra-main">
         <div className="ra-card">
-          <div className="ra-card-head">
-            <span className="ra-chip">
-              {meta.label}
-              {!isAdmin && (
-                <button type="button" onClick={onChangeRole}>Change</button>
-              )}
-            </span>
-            <h2>{isSignup ? "Create your account" : "Sign in"}</h2>
-            {!isAdmin && (
-              <p className="ra-switch">
-                {isSignup ? "Already have an account? " : "New here? "}
-                <button type="button" onClick={() => onModeChange?.(isSignup ? "login" : "signup")}>
-                  {isSignup ? "Log in" : "Create an account"}
-                </button>
+          {registered ? (
+            <div className="ra-done" role="status">
+              <h2>Application received</h2>
+              <p>{registered}</p>
+              <p className="ra-hint">
+                We'll review <strong>{signupEmail}</strong>. Once approved, sign in with the email and password you just set.
               </p>
-            )}
-          </div>
-
-          {isAdmin && (
-            <div className="ra-banner ra-banner--admin" role="note">
-              Restricted area. Admins confirm a one-time code on every sign-in, and all activity is logged.
+              <button type="button" className="ra-btn ra-btn--primary" onClick={() => onModeChange?.("login")}>
+                Go to sign in
+              </button>
             </div>
-          )}
-
-          {needsApproval && (
-            <div className="ra-banner" role="note">
-              Your {role} account will be reviewed by our team. You can sign in straight away and your panel opens once it's approved.
-            </div>
-          )}
-
-          <form className="ra-form" onSubmit={handleSubmit} noValidate={false}>
-            {isSignup ? (
-              <SignupFields role={role} />
-            ) : (
-              <>
+          ) : (
+            <>
+              <div className="ra-card-head">
+                <span className="ra-chip">
+                  {meta.label}
+                  {!isAdmin && (
+                    <button type="button" onClick={onChangeRole}>Change</button>
+                  )}
+                </span>
+                <h2>{isSignup ? "Create your account" : "Sign in"}</h2>
                 {!isAdmin && (
-                  <div className="ra-method" role="tablist" aria-label="Sign-in method">
-                    <button type="button" role="tab" aria-selected={method === "password"}
-                      className={method === "password" ? "is-active" : ""}
-                      onClick={() => { setMethod("password"); setOtpSent(false); setNotice(""); }}>
-                      Password
+                  <p className="ra-switch">
+                    {isSignup ? "Already have an account? " : "New here? "}
+                    <button type="button" onClick={() => onModeChange?.(isSignup ? "login" : "signup")}>
+                      {isSignup ? "Log in" : "Create an account"}
                     </button>
-                    <button type="button" role="tab" aria-selected={method === "otp"}
-                      className={method === "otp" ? "is-active" : ""}
-                      onClick={() => { setMethod("otp"); setNotice(""); }}>
-                      One-time code
-                    </button>
-                  </div>
+                  </p>
                 )}
+              </div>
 
-                <Field id="identifier" label={method === "otp" ? "Email or phone" : "Email"}>
-                  <input id="identifier" name="identifier" type={method === "otp" ? "text" : "email"}
-                    autoComplete={method === "otp" ? "username" : "email"} required />
-                </Field>
+              {isAdmin && (
+                <div className="ra-banner ra-banner--admin" role="note">
+                  Restricted area. Every admin sign-in, including failed attempts, is logged.
+                </div>
+              )}
 
-                {method === "password" && (
-                  <Field id="password" label="Password">
-                    <input id="password" name="password" type="password" autoComplete="current-password" required />
-                  </Field>
-                )}
+              {needsApproval && (
+                <div className="ra-banner" role="note">
+                  Your {meta.label.toLowerCase()} account will be reviewed by our team. You can sign in once it's approved.
+                </div>
+              )}
 
-                {(method === "otp" || isAdmin) && (
-                  <div className="ra-otp">
-                    <Field id="otp" label="6-digit code">
-                      <input id="otp" name="otp" inputMode="numeric" autoComplete="one-time-code"
-                        pattern="[0-9]{6}" maxLength={6} placeholder="••••••" required={otpSent} />
+              <form className="ra-form" onSubmit={handleSubmit} aria-busy={busy}>
+                {isSignup ? (
+                  isPortal ? (
+                    <>
+                      <OrganizationSignupFields role={role} locked={otpSent || busy} />
+                      {otpSent && (
+                        <div className="ra-otp">
+                          <Field id="code" label="6-digit code">
+                            <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code"
+                              pattern="[0-9]{4,10}" maxLength={10} placeholder="••••••" required autoFocus />
+                          </Field>
+                          <button type="button" className="ra-btn ra-btn--ghost" disabled={busy}
+                            onClick={() => sendSignupCode(signupEmail)}>
+                            Resend code
+                          </button>
+                        </div>
+                      )}
+                      {otpSent && (
+                        <button type="button" className="ra-text-link" disabled={busy}
+                          onClick={() => { setOtpSent(false); setNotice(null); }}>
+                          Change details
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <StudentSignupFields />
+                  )
+                ) : isPortal ? (
+                  <>
+                    <Field id="email" label="Email">
+                      <input id="email" name="email" type="email" autoComplete="email" required />
                     </Field>
-                    <button type="button" className="ra-btn ra-btn--ghost" onClick={sendOtp}>
-                      {otpSent ? "Resend code" : "Send code"}
-                    </button>
-                  </div>
+                    <Field id="password" label="Password">
+                      <input id="password" name="password" type="password" autoComplete="current-password" required />
+                    </Field>
+                  </>
+                ) : (
+                  <>
+                    <div className="ra-method" role="tablist" aria-label="Sign-in method">
+                      <button type="button" role="tab" aria-selected={method === "password"}
+                        className={method === "password" ? "is-active" : ""}
+                        onClick={() => { setMethod("password"); setOtpSent(false); setNotice(null); }}>
+                        Password
+                      </button>
+                      <button type="button" role="tab" aria-selected={method === "otp"}
+                        className={method === "otp" ? "is-active" : ""}
+                        onClick={() => { setMethod("otp"); setNotice(null); }}>
+                        One-time code
+                      </button>
+                    </div>
+
+                    <Field id="identifier" label={method === "otp" ? "Email or phone" : "Email"}>
+                      <input id="identifier" name="identifier" type={method === "otp" ? "text" : "email"}
+                        autoComplete={method === "otp" ? "username" : "email"} required />
+                    </Field>
+
+                    {method === "password" && (
+                      <Field id="password" label="Password">
+                        <input id="password" name="password" type="password" autoComplete="current-password" required />
+                      </Field>
+                    )}
+
+                    {method === "otp" && (
+                      <div className="ra-otp">
+                        <Field id="otp" label="6-digit code">
+                          <input id="otp" name="otp" inputMode="numeric" autoComplete="one-time-code"
+                            pattern="[0-9]{6}" maxLength={6} placeholder="••••••" required={otpSent} />
+                        </Field>
+                        <button type="button" className="ra-btn ra-btn--ghost" onClick={sendStudentOtp}>
+                          {otpSent ? "Resend code" : "Send code"}
+                        </button>
+                      </div>
+                    )}
+
+                    {method === "password" && (
+                      <button type="button" className="ra-text-link">Forgot password?</button>
+                    )}
+                  </>
                 )}
 
-                {method === "password" && !isAdmin && (
-                  <button type="button" className="ra-text-link">Forgot password?</button>
+                {notice && (
+                  <p className={`ra-notice${notice.error ? " ra-notice--error" : ""}`}
+                    role={notice.error ? "alert" : "status"}>
+                    {notice.text}
+                  </p>
                 )}
-              </>
-            )}
 
-            {notice && <p className="ra-notice" role="status">{notice}</p>}
+                <button type="submit" className="ra-btn ra-btn--primary" disabled={busy}>
+                  {submitLabel}
+                </button>
 
-            <button type="submit" className="ra-btn ra-btn--primary">
-              {isSignup ? `Create ${meta.label.toLowerCase()} account` : "Sign in"}
-            </button>
-
-            {isSignup && (
-              <p className="ra-legal">
-                By creating an account you agree to the Terms of Service and Privacy Policy.
-              </p>
-            )}
-          </form>
+                {isSignup && (
+                  <p className="ra-legal">
+                    By creating an account you agree to the Terms of Service and Privacy Policy.
+                  </p>
+                )}
+              </form>
+            </>
+          )}
         </div>
       </main>
     </div>

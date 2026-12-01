@@ -228,6 +228,97 @@ export async function login(
 
 
 // ============================================================
+// PORTAL ACCOUNTS (institute / company / platform admin)
+// ============================================================
+
+// The frontend calls institutes "institution"; the backend's role and
+// URL segment is "institute".
+const PORTAL_SEGMENTS = {
+  institution: "institute",
+  institute: "institute",
+  company: "company",
+  admin: "admin",
+};
+
+// Backend roles that sign in through the portal endpoints.
+export const PORTAL_ROLES = new Set(["institute", "company", "admin"]);
+
+function portalSegment(role) {
+  const segment = PORTAL_SEGMENTS[role];
+  if (!segment) {
+    throw new Error(`Unknown portal role: ${role}`);
+  }
+  return segment;
+}
+
+// POST /api/auth/{institute|company}/register
+// Needs a registration OTP sent to `email` first (generateOtp).
+// The organization is created as "pending" and can't log in until a
+// platform admin approves it.
+export function registerOrganization(
+  role,
+  {
+    organizationName,
+    website,
+    contactName,
+    email,
+    password,
+    code,
+  }
+) {
+  const segment = portalSegment(role);
+  if (segment === "admin") {
+    throw new Error("Admins can't sign up.");
+  }
+
+  return request(
+    `/api/auth/${segment}/register`,
+    {
+      method: "POST",
+      body: {
+        organization_name: organizationName,
+        website: website || null,
+        contact_name: contactName,
+        email,
+        password,
+        code,
+      },
+    }
+  );
+}
+
+
+// POST /api/auth/{institute|company|admin}/login
+// Returns { access_token, refresh_token, token_type, user }.
+export function portalLogin(role, email, password) {
+  return request(
+    `/api/auth/${portalSegment(role)}/login`,
+    {
+      method: "POST",
+      body: { email, password },
+    }
+  );
+}
+
+
+// GET /api/auth/portal/me
+// Portal user with permissions and organization details.
+export function getPortalMe(token) {
+  const accessToken =
+    token || getStoredAccessToken();
+
+  return request(
+    "/api/auth/portal/me",
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+}
+
+
+// ============================================================
 // REFRESH ACCESS TOKEN
 // ============================================================
 

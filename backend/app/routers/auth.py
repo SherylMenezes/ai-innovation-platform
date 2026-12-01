@@ -26,10 +26,15 @@ from app.security import (
     create_access_token,
     create_refresh_token,
     decode_token,
+    ensure_account_active,
     hash_password,
     verify_password,
 )
 from app.services import otp_service
+
+# Institute, company and admin accounts use their own login endpoints
+# (app/routers/portal_auth.py), not this one.
+STUDENT_LOGIN_ROLES = {"student", "mentor"}
 
 
 logger = logging.getLogger(__name__)
@@ -245,7 +250,13 @@ def login(
         select(User).where(User.email == email)
     ).scalar_one_or_none()
 
-    if user is None:
+    # Check the password before saying anything else about the account,
+    # so an unverified or wrong-role account can't be discovered by email.
+    if (
+        user is None
+        or not verify_password(payload.password, user.hashed_password)
+        or user.role not in STUDENT_LOGIN_ROLES
+    ):
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             "Invalid email or password.",
@@ -257,14 +268,7 @@ def login(
             "Please verify your email before logging in.",
         )
 
-    if not verify_password(
-        payload.password,
-        user.hashed_password,
-    ):
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED,
-            "Invalid email or password.",
-        )
+    ensure_account_active(user)
 
     access_token = create_access_token(user.id)
     refresh_token = create_refresh_token(user.id)
@@ -313,6 +317,10 @@ def refresh(
             status.HTTP_401_UNAUTHORIZED,
             "User email is not verified.",
         )
+
+    # Stops deactivated users and suspended institutes/companies from
+    # renewing their session.
+    ensure_account_active(user)
 
     access_token = create_access_token(user.id)
 
