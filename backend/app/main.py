@@ -1,9 +1,5 @@
-from contextlib import asynccontextmanager
-from dotenv import load_dotenv
-load_dotenv()  # This loads the variables from your .env file into Python's environment
 import os
-
-from app.routers import challenges
+from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 
@@ -13,19 +9,28 @@ from dotenv import load_dotenv
 # app/config.py) never populates; only python-dotenv does that.
 load_dotenv()
 
-from fastapi import FastAPI
-
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-
 from sqlalchemy import inspect
 
 from app.database import Base, SessionLocal, engine, warm_up_pool
-from app.models import challenge, evaluation, gamification, ideation, mentor, notification, otp, user
-from app.seed_data import seed_badges, seed_challenges
-
+# ADDED: audit_log model import so SQLAlchemy creates the audit_logs table
+from app.models import (
+    audit_log,
+    challenge,
+    evaluation,
+    gamification,
+    ideation,
+    mentor,
+    notification,
+    otp,
+    user,
+)
+# ADDED: admin router import
 from app.routers import (
+    admin as admin_router,
     ai as ai_router,
     auth,
     challenges as challenges_router,
@@ -33,13 +38,15 @@ from app.routers import (
     evaluation as evaluation_router,
     gamification as gamification_router,
     ideation as ideation_router,
+    leaderboard,
     notification as notification_router,
-    user as user_router,
     submissions,
+    user as user_router,
 )
+from app.seed_data import seed_badges, seed_challenges
 from app.services.gamification_listeners import register_gamification_listeners
+from app.services.llm_service import AIServiceUnavailableError
 
-from fastapi.middleware.cors import CORSMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -70,10 +77,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-from fastapi import Request
-from fastapi.responses import JSONResponse
-from app.services.llm_service import AIServiceUnavailableError
-
 
 # Gemini overloaded / out of quota on every model: answer with a 503 and a
 # readable reason (shown by the frontend) instead of a bare 500. Handled
@@ -82,9 +85,6 @@ from app.services.llm_service import AIServiceUnavailableError
 async def ai_unavailable_handler(request: Request, exc: AIServiceUnavailableError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
-
-from app.routers import leaderboard
-app.include_router(leaderboard.router)
 
 # CORS configuration for Vite frontend
 app.add_middleware(
@@ -98,6 +98,7 @@ app.add_middleware(
 # Register all API routers
 app.include_router(auth.router)
 app.include_router(user_router.router)
+app.include_router(admin_router.router)  # ADDED: Admin API endpoints
 app.include_router(ai_router.router)
 app.include_router(challenges_router.router)
 app.include_router(dashboard_router.router)
@@ -105,7 +106,8 @@ app.include_router(gamification_router.router)
 app.include_router(evaluation_router.router)
 app.include_router(ideation_router.router)
 app.include_router(notification_router.router)
-app.include_router(challenges.router)
+app.include_router(leaderboard.router)
+app.include_router(submissions.router)
 
 # Resolve path relative to backend root directory
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -127,13 +129,3 @@ def serve_canvas():
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
-
-app.include_router(submissions.router)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)

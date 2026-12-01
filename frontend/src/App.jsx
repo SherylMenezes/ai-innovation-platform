@@ -1,7 +1,9 @@
 import StudentPanel from './pages/student/StudentPanel';
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
+
 import DashboardOverview from "./pages/dashboard/DashboardOverview";
+import AdminPanel from "./pages/admin/AdminPanel";
 import InstitutePanel from "./pages/institute/InstitutePanel";
 import CompanyPanel from "./pages/company/CompanyPanel";
 import ChallengeCatalog from "./pages/challenges/ChallengeCatalog";
@@ -28,7 +30,7 @@ const WORKFLOW_TABS = new Set(["canvas", "ideation", "evaluation", "submission"]
 const TOAST_DURATION_MS = 4000;
 
 // Roles that get their own full-screen panel instead of the student workspace.
-// The backend doesn't create these roles yet; this takes effect once it does.
+const ADMIN_ROLES = new Set(["admin"]);
 const INSTITUTION_ROLES = new Set(["institution", "institution_admin"]);
 const COMPANY_ROLES = new Set(["company", "company_admin"]);
 
@@ -185,6 +187,10 @@ function AppShell() {
   if (new URLSearchParams(window.location.search).has("student")) {
     return <StudentPanel />;
   }
+  // TEMP: open the admin panel with sample data, no login needed (/?admin)
+  if (new URLSearchParams(window.location.search).has("admin")) {
+    return <AdminPanel />;
+  }
 
   if (isLoading) {
     return <div className="app-loading">Loading...</div>;
@@ -211,7 +217,10 @@ function AppShell() {
     return <LandingPage onSelectRole={(role, mode) => setAuthView({ role, mode })} />;
   }
 
-  // Institution and company accounts land on their own panel.
+  // Role-based panel routing for logged-in accounts:
+  if (ADMIN_ROLES.has(user?.role)) {
+    return <AdminPanel />;
+  }
   if (INSTITUTION_ROLES.has(user?.role)) {
     return <InstitutePanel />;
   }
@@ -219,7 +228,7 @@ function AppShell() {
     return <CompanyPanel />;
   }
 
-  // Authenticated workspace shell
+  // Authenticated workspace shell (Students / Mentors)
   const totalPhases = (CHALLENGE_PHASES || []).length || 4;
   const unlockedPhase = challengeStage ? unlockedLevelForStage(challengeStage) : totalPhases;
   const showPhaseBar = challengeId && (WORKFLOW_TABS.has(page) || page === "summary");
@@ -227,7 +236,6 @@ function AppShell() {
   const mentorWorkspaceId = showPhaseBar ? String(challengeId) : "default";
 
   const userLevelNum = Number(level?.level || level?.rank || user?.level || user?.rank || 1);
-  // Call getLevelTitle directly so your map always controls the title:
   const userLevelTitle = getLevelTitle(userLevelNum);
   const xpIntoLevel = level?.xp_into_level ?? level?.xp_into_rank ?? 0;
   const xpForNextLevel = level?.xp_for_next_level ?? level?.xp_for_next_rank ?? 100;
