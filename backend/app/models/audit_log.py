@@ -32,3 +32,7 @@ class AdminAuditLog(Base):
         default=lambda: datetime.now(timezone.utc),
         index=True,
     )
+
+# Name used by the admin code merged in from main (app/models/__init__.py,
+# services/audit_service.py). There is a single audit table: admin_audit_logs.
+AuditLog = AdminAuditLog

@@ -1,6 +1,10 @@
 """
-Platform-admin API: approve institutes and companies, manage users,
-read the audit log. Every write is recorded in admin_audit_logs.
+Platform-admin API: dashboard stats, approve institutes and companies,
+manage users (status and role), review challenges, read the audit log.
+Every write is recorded in admin_audit_logs.
+
+Combines the organization-approval API from riya-institute with the
+stats / role / challenge endpoints from main's admin panel.
 """
 
 from collections import defaultdict
@@ -8,19 +12,25 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.audit_log import AdminAuditLog
+from app.models.challenge import Challenge
+from app.models.notification import Notification
 from app.models.organization import Organization, OrganizationStatus
 from app.models.user import User, UserRole
 from app.schemas.admin import (
     AdminOrganizationResponse,
+    AdminStatsResponse,
     AdminUserResponse,
     AuditLogResponse,
+    ChallengeApprovalUpdate,
     OrganizationContact,
     StatusChangeRequest,
+    UserRoleUpdate,
+    UserStatusUpdate,
 )
 from app.schemas.portal_auth import OrganizationResponse
 from app.security import require_role
@@ -34,6 +44,32 @@ router = APIRouter(
     tags=["admin"],
     dependencies=[Depends(require_admin)],
 )
+
+
+# --------------------------------------------------------------------------
+# Dashboard
+# --------------------------------------------------------------------------
+
+
+@router.get("/stats", response_model=AdminStatsResponse)
+def get_admin_stats(db: Session = Depends(get_db)):
+    def count(query) -> int:
+        return db.execute(query).scalar() or 0
+
+    org_count = select(func.count(Organization.id))
+
+    return AdminStatsResponse(
+        total_users=count(select(func.count(User.id))),
+        active_users=count(select(func.count(User.id)).where(User.is_active.is_(True))),
+        total_organizations=count(org_count),
+        approved_organizations=count(
+            org_count.where(Organization.status == OrganizationStatus.APPROVED.value)
+        ),
+        pending_organizations=count(
+            org_count.where(Organization.status == OrganizationStatus.PENDING.value)
+        ),
+        total_challenges=count(select(func.count(Challenge.id))),
+    )
 
 
 # --------------------------------------------------------------------------
@@ -284,6 +320,104 @@ def activate_user(
     admin: User = Depends(require_admin),
 ):
     return _set_user_active(db, user_id, True, admin, request)
+
+
+# Used by the admin panel's Activate / Deactivate toggle.
+@router.patch("/users/{user_id}/status", response_model=AdminUserResponse)
+def set_user_status(
+    user_id: str,
+    payload: UserStatusUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    return _set_user_active(db, user_id, payload.is_active, admin, request)
+
+
+@router.patch("/users/{user_id}/role", response_model=AdminUserResponse)
+def change_user_role(
+    user_id: str,
+    payload: UserRoleUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found.")
+
+    if user.id == admin.id and payload.role != UserRole.ADMIN.value:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "You cannot remove your own admin role.",
+        )
+
+    previous = user.role
+    if previous == payload.role:
+        return user
+
+    user.role = payload.role
+
+    record_admin_action(
+        db,
+        actor_id=admin.id,
+        action="user.role_change",
+        target_type="user",
+        target_id=user.id,
+        details={"email": user.email, "from": previous, "to": payload.role},
+        request=request,
+    )
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+# --------------------------------------------------------------------------
+# Challenges
+# --------------------------------------------------------------------------
+
+
+# NOTE: challenges have no approval status column yet, so this records the
+# decision in the audit log and notifies the creator, but does not hide or
+# publish the challenge. Add Challenge.status (plus a migration and catalog
+# filtering) to make it take effect.
+@router.patch("/challenges/{challenge_id}/approve")
+def review_challenge(
+    challenge_id: int,
+    payload: ChallengeApprovalUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    challenge = db.get(Challenge, challenge_id)
+    if challenge is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Challenge not found.")
+
+    record_admin_action(
+        db,
+        actor_id=admin.id,
+        action=f"challenge.{'approve' if payload.status == 'approved' else 'reject'}",
+        target_type="challenge",
+        target_id=str(challenge.id),
+        details={"title": challenge.title, "feedback": payload.feedback},
+        request=request,
+    )
+
+    if challenge.created_by_id:
+        db.add(
+            Notification(
+                user_id=challenge.created_by_id,
+                title=f"Challenge {payload.status}",
+                message=(
+                    f"Your challenge '{challenge.title}' was {payload.status} by an admin."
+                    + (f" Feedback: {payload.feedback}" if payload.feedback else "")
+                ),
+                notification_type="challenge_approval",
+            )
+        )
+
+    db.commit()
+    return {"message": f"Challenge {payload.status}.", "status": payload.status}
 
 
 # --------------------------------------------------------------------------

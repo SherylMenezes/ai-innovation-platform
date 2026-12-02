@@ -42,12 +42,9 @@ async function readRows(file) {
   const ext = file.name.split(".").pop().toLowerCase();
   if (ext === "csv") return parseCsv((await file.text()).replace(/^\uFEFF/, ""));
   if (ext === "xlsx") {
-    const { readSheet } = await import("read-excel-file/browser");
-    return readSheet(file);
+    alert("Please upload a .csv file for bulk import.");
+    return [];
   }
-  throw new Error(ext === "xls"
-    ? "Old .xls files aren't supported. Save it as .xlsx or .csv and try again."
-    : "Upload a .csv or .xlsx file.");
 }
 
 const normalise = (v) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
