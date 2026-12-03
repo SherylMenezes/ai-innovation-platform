@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import "./StudentPanel.css";
+import "./StudentTheme.css";
 
-import StudentHeaderBanner from "./StudentHeaderBanner";
+import StudentDashboard from "./StudentDashboard";
+import StudentSidebar from "./StudentSidebar";
 import StudentProjects from "./StudentProjects";
 import StudentCatalog from "./StudentCatalog";
 import StudentSubmissions from "./StudentSubmissions";
@@ -237,7 +239,6 @@ function matchesTrack(project, track) {
 export default function StudentPanel() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState("Dashboard");
-  const [selectedMetric, setSelectedMetric] = useState("completion");
   const [selectedTrackFilter, setSelectedTrackFilter] = useState("all");
   const [activeWorkspaceProjectId, setActiveWorkspaceProjectId] = useState(null);
 
@@ -464,137 +465,26 @@ export default function StudentPanel() {
       )
     : 88;
 
-  const dashboardTracks = filteredProjects.map((p) => {
-    const pct = Math.round((((p.currentPhaseIndex ?? 0) + 1) / 4) * 100);
-    return {
-      id: p.id,
-      name: p.challengeTitle,
-      sponsor: p.sponsor,
-      completion: pct,
-      xp: p.xpEarned,
-      statusTag: p.status === "shortlisted" ? "Shortlisted" : pct >= 75 ? "Top" : "Active"
-    };
-  });
 
   return (
-    <div className="company-layout" style={{ "--primary-color": "#7c3aed" }}>
+    <div className="company-layout sp-shell" style={{ "--primary-color": "#7c3aed" }}>
       {/* 1. SIDEBAR */}
-      <aside className={`company-sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
-        <div className="sidebar-header">
-          <div className="sidebar-brand" onClick={() => setActiveTab("Dashboard")}>
-            <div className="sidebar-logo" style={{ background: "#7c3aed", color: "#fff" }}>SP</div>
-            {!sidebarCollapsed && (
-              <div className="sidebar-title">
-                <h2>Student Panel</h2>
-                <span>Learner Workspace</span>
-              </div>
-            )}
-          </div>
-          <button
-            className="sidebar-toggle-btn"
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            title="Toggle sidebar"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-              <path d="M9 3v18" />
-            </svg>
-          </button>
-        </div>
-
-        <nav className="sidebar-menu">
-          <div>
-            {!sidebarCollapsed && <span className="menu-group-title">Overview</span>}
-            <ul className="menu-items">
-              <li className={`menu-item ${activeTab === "Dashboard" ? "active" : ""}`}>
-                <button onClick={() => setActiveTab("Dashboard")}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                    <polyline points="9 22 9 12 15 12 15 22" />
-                  </svg>
-                  {!sidebarCollapsed && "Dashboard"}
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            {!sidebarCollapsed && <span className="menu-group-title">Workspace</span>}
-            <ul className="menu-items">
-              <li className={`menu-item ${activeTab === "Projects" ? "active" : ""}`}>
-                <button onClick={() => setActiveTab("Projects")}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" x2="4" y1="22" y2="15" />
-                  </svg>
-                  {!sidebarCollapsed && "My Projects & Challenges"}
-                </button>
-              </li>
-              <li className={`menu-item ${activeTab === "Catalog" ? "active" : ""}`}>
-                <button onClick={() => setActiveTab("Catalog")}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-                  </svg>
-                  {!sidebarCollapsed && "Challenge Catalog"}
-                </button>
-              </li>
-              <li className={`menu-item ${activeTab === "Submissions" ? "active" : ""}`}>
-                <button onClick={() => setActiveTab("Submissions")}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" x2="8" y1="13" y2="13" /><line x1="16" x2="8" y1="17" y2="17" /><polyline points="10 9 9 9 8 9" />
-                  </svg>
-                  {!sidebarCollapsed && "Submissions & Feedback"}
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            {!sidebarCollapsed && <span className="menu-group-title">Insights</span>}
-            <ul className="menu-items">
-              <li className={`menu-item ${activeTab === "Leaderboard" ? "active" : ""}`}>
-                <button onClick={() => setActiveTab("Leaderboard")}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.45 1-1 1H8c-.55 0-1 .45-1 1v1h10v-1c0-.55-.45-1-1-1h-1c-.55 0-1-.45-1-1v-2.34c3-.57 5-2.88 5-6.66H4c0 3.78 2 6.09 5 6.66Z" />
-                  </svg>
-                  {!sidebarCollapsed && "Leaderboard"}
-                </button>
-              </li>
-              <li className={`menu-item ${activeTab === "Reports" ? "active" : ""}`}>
-                <button onClick={() => setActiveTab("Reports")}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" x2="18" y1="20" y2="10" /><line x1="12" x2="12" y1="20" y2="4" /><line x1="6" x2="6" y1="20" y2="14" />
-                  </svg>
-                  {!sidebarCollapsed && "Reports"}
-                </button>
-              </li>
-              <li className={`menu-item ${activeTab === "Awards" ? "active" : ""}`}>
-                <button onClick={() => setActiveTab("Awards")}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
-                  </svg>
-                  {!sidebarCollapsed && "Awards"}
-                </button>
-              </li>
-            </ul>
-          </div>
-        </nav>
-
-        <div className="sidebar-footer">
-          <ul className="menu-items">
-            <li className={`menu-item ${activeTab === "Settings" ? "active" : ""}`}>
-              <button onClick={() => setActiveTab("Settings")}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2.5 2.5 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2.5 2.5 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2.5 2.5 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2.5 2.5 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />
-                </svg>
-                {!sidebarCollapsed && "Settings"}
-              </button>
-            </li>
-          </ul>
-        </div>
-      </aside>
+      <StudentSidebar
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        collapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed((c) => !c)}
+        profile={workspaceState.profile}
+        totalXp={workspaceState.projects.reduce((sum, p) => sum + (p.xpEarned || 0), 400)}
+        badges={{
+          Dashboard: workspaceState.companyInvites?.length || 0,
+          Projects: workspaceState.projects.filter((p) => p.status === "active").length
+        }}
+      />
 
       {/* 2. MAIN VIEW */}
       <main className="company-main">
+        <div className="sp-page">
         {activeTab === "Projects" && (
           <StudentProjects
             projects={workspaceState.projects}
@@ -626,352 +516,26 @@ export default function StudentPanel() {
         )}
 
         {activeTab === "Dashboard" && (
-          <>
-            <StudentHeaderBanner
-              title={workspaceState.profile?.name || "Sandra"}
-              subtitle="Student Innovation Workspace • Track active challenges, company requests, affiliation updates, and milestone submissions."
-              track={selectedTrackFilter}
-              onTrackChange={setSelectedTrackFilter}
-              onExploreCatalog={() => setActiveTab("Catalog")}
-            />
-
-            <section className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-card-top">
-                  <span className="stat-label">Total XP earned</span>
-                  <div className="stat-tile blue">⚡</div>
-                </div>
-                <div className="stat-value">{totalXp} XP</div>
-                <div className="stat-footnote">
-                  <span className="dot-indicator green" /> +320 XP this week
-                </div>
-              </div>
-
-              <div className="stat-card">
-                <div className="stat-card-top">
-                  <span className="stat-label">Active workspaces</span>
-                  <div className="stat-tile yellow">🚀</div>
-                </div>
-                <div className="stat-value">{activeWorkspacesCount}</div>
-                <div className="stat-footnote">{filteredProjects.length} total enrolled</div>
-              </div>
-
-              <div className="stat-card">
-                <div className="stat-card-top">
-                  <span className="stat-label">Completion rate</span>
-                  <div className="stat-tile green">✅</div>
-                </div>
-                <div className="stat-value">{avgCompletion}%</div>
-                <div className="stat-footnote">Across 4-phase milestones</div>
-              </div>
-
-              <div className="stat-card">
-                <div className="stat-card-top">
-                  <span className="stat-label">Avg AI score</span>
-                  <div className="stat-tile star">★</div>
-                </div>
-                <div className="stat-value">{avgAiScore}<span>/100</span></div>
-                <div className="stat-footnote">Across evaluated milestones</div>
-              </div>
-            </section>
-
-            {/* TWO INDEPENDENT STACKED COLUMNS */}
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "24px",
-                alignItems: "flex-start",
-                marginTop: "20px"
-              }}
-            >
-              {/* LEFT COLUMN: COMPANY REQUESTS -> ACTIVE CHALLENGES & PROJECTS */}
-              <div
-                style={{
-                  flex: "1 1 420px",
-                  minWidth: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "24px"
-                }}
-              >
-                <section className="dashboard-panel">
-                  <div className="panel-header-row">
-                    <div>
-                      <h3 className="panel-heading">Incoming company requests & invites</h3>
-                      <p className="panel-subtext">
-                        Accept a company request to start at Phase 1: Canvas in My Projects.
-                      </p>
-                    </div>
-                    <span
-                      style={{
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        background: "#f3e8ff",
-                        color: "#7c3aed",
-                        padding: "4px 10px",
-                        borderRadius: "10px"
-                      }}
-                    >
-                      {workspaceState.companyInvites?.length || 0} pending
-                    </span>
-                  </div>
-
-                  {(workspaceState.companyInvites || []).length === 0 ? (
-                    <p style={{ fontSize: "13px", color: "#64748b", margin: "12px 0 0 0" }}>
-                      No pending company requests right now. Check{" "}
-                      <button
-                        onClick={() => setActiveTab("Catalog")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "#7c3aed",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          padding: 0
-                        }}
-                      >
-                        Challenge Catalog
-                      </button>{" "}
-                      or redeem a join code in{" "}
-                      <button
-                        onClick={() => setActiveTab("Settings")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "#7c3aed",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          padding: 0
-                        }}
-                      >
-                        Settings
-                      </button>
-                      .
-                    </p>
-                  ) : (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "12px" }}>
-                      {workspaceState.companyInvites.map((inv) => (
-                        <div
-                          key={inv.id}
-                          style={{
-                            border: "1px solid #e2e8f0",
-                            borderRadius: "12px",
-                            padding: "14px",
-                            background: "#f8fafc"
-                          }}
-                        >
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                            <span style={{ fontSize: "12px", fontWeight: 800, color: "#5b21b6" }}>
-                              {inv.companyName} • {inv.domain}
-                            </span>
-                            <span style={{ fontSize: "12px", fontWeight: 700, color: "#16a34a" }}>
-                              {inv.xp} • {inv.difficulty}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: "14.5px", fontWeight: 800, color: "#0f172a", marginTop: "4px" }}>
-                            {inv.title}
-                          </div>
-                          <p style={{ fontSize: "12.5px", color: "#475569", margin: "6px 0 12px 0" }}>
-                            {inv.message}
-                          </p>
-                          <div style={{ display: "flex", gap: "8px" }}>
-                            <button
-                              onClick={() => handleAcceptCompanyInvite(inv)}
-                              style={{
-                                padding: "7px 14px",
-                                borderRadius: "8px",
-                                border: "none",
-                                background: "#7c3aed",
-                                color: "#fff",
-                                fontWeight: 700,
-                                fontSize: "12px",
-                                cursor: "pointer"
-                              }}
-                            >
-                              Accept & Start Canvas →
-                            </button>
-                            <button
-                              onClick={() => handleDeclineCompanyInvite(inv)}
-                              style={{
-                                padding: "7px 12px",
-                                borderRadius: "8px",
-                                border: "1px solid #cbd5e1",
-                                background: "#fff",
-                                color: "#475569",
-                                fontWeight: 700,
-                                fontSize: "12px",
-                                cursor: "pointer"
-                              }}
-                            >
-                              Decline
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                <section className="dashboard-panel">
-                  <div className="panel-header-row">
-                    <div>
-                      <h3 className="panel-heading">Active challenges & projects</h3>
-                      <p className="panel-subtext">Click any row to jump into the 4-phase workspace.</p>
-                    </div>
-                    <div className="metric-toggles">
-                      {["completion", "xp"].map((m) => (
-                        <button
-                          key={m}
-                          className={`metric-toggle-btn ${selectedMetric === m ? "active" : ""}`}
-                          onClick={() => setSelectedMetric(m)}
-                        >
-                          {m === "completion" ? "Completion" : "Total XP"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="summary-bar">
-                    <span className="summary-title">All active tracks</span>
-                    <span className="summary-pill">
-                      {activeWorkspacesCount} active • {avgCompletion}% avg completion • avg score {avgAiScore}
-                    </span>
-                  </div>
-
-                  <table className="perf-table-clean">
-                    <thead>
-                      <tr>
-                        <th>Project Title</th>
-                        <th>Sponsor</th>
-                        <th>Progress</th>
-                        <th>Status</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dashboardTracks.map((trk) => (
-                        <tr
-                          key={trk.id}
-                          style={{ cursor: "pointer" }}
-                          onClick={() => handleOpenWorkspaceProject(trk.id)}
-                        >
-                          <td>
-                            <div className="dept-name-cell">
-                              {trk.name}
-                              {trk.statusTag === "Top" && (
-                                <span className="tag-badge top" style={{ background: "#f3e8ff", color: "#7c3aed" }}>
-                                  Top
-                                </span>
-                              )}
-                              {trk.statusTag === "Shortlisted" && (
-                                <span className="tag-badge needs-help" style={{ background: "#f0fdf4", color: "#16a34a" }}>
-                                  Shortlisted
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td>
-                            <span style={{ fontSize: "12px", color: "#64748b" }}>{trk.sponsor}</span>
-                          </td>
-                          <td>
-                            <div className="dist-bar-track">
-                              <div
-                                className="dist-bar-fill"
-                                style={{ width: `${trk.completion}%`, background: "#7c3aed" }}
-                              />
-                            </div>
-                          </td>
-                          <td style={{ fontWeight: 700, color: "var(--theme-navy)" }}>
-                            {selectedMetric === "xp" ? `${trk.xp} XP` : `${trk.completion}%`}
-                          </td>
-                          <td style={{ color: "var(--text-muted)", fontSize: "16px", fontWeight: 700 }}>›</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </section>
-              </div>
-
-              {/* RIGHT COLUMN: UPDATES & JOIN-CODE ACTIVITY */}
-              <div
-                style={{
-                  flex: "1 1 420px",
-                  minWidth: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "24px"
-                }}
-              >
-                <section className="dashboard-panel">
-                  <div className="panel-header-row">
-                    <div>
-                      <h3 className="panel-heading">Updates & join-code activity</h3>
-                      <p className="panel-subtext">
-                        Synced from Settings join codes, affiliations, and request actions.
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => setActiveTab("Settings")}
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: "8px",
-                        border: "1px solid #ddd6fe",
-                        background: "#f3e8ff",
-                        color: "#6b21a8",
-                        fontWeight: 700,
-                        fontSize: "12px",
-                        cursor: "pointer"
-                      }}
-                    >
-                      + Join Code
-                    </button>
-                  </div>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "12px" }}>
-                    {(workspaceState.updates || []).map((upd) => (
-                      <div
-                        key={upd.id}
-                        style={{
-                          padding: "12px",
-                          borderRadius: "10px",
-                          border: "1px solid #f1f5f9",
-                          background: "#fff",
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "flex-start",
-                          gap: "12px"
-                        }}
-                      >
-                        <div>
-                          <span
-                            style={{
-                              fontSize: "10.5px",
-                              fontWeight: 700,
-                              background: "#f1f5f9",
-                              color: "#475569",
-                              padding: "2px 7px",
-                              borderRadius: "6px",
-                              marginRight: "8px"
-                            }}
-                          >
-                            {upd.tag}
-                          </span>
-                          <span style={{ fontSize: "13px", color: "#0f172a", fontWeight: 500 }}>
-                            {upd.text}
-                          </span>
-                        </div>
-                        <span style={{ fontSize: "11px", color: "#94a3b8", whiteSpace: "nowrap" }}>
-                          {upd.time}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
-            </div>
-          </>
+          <StudentDashboard
+            profile={workspaceState.profile}
+            projects={filteredProjects}
+            invites={workspaceState.companyInvites || []}
+            updates={workspaceState.updates || []}
+            stats={{
+              totalXp,
+              active: activeWorkspacesCount,
+              completion: avgCompletion,
+              aiScore: avgAiScore
+            }}
+            track={selectedTrackFilter}
+            onTrackChange={setSelectedTrackFilter}
+            onNavigate={setActiveTab}
+            onOpenProject={handleOpenWorkspaceProject}
+            onAcceptInvite={handleAcceptCompanyInvite}
+            onDeclineInvite={handleDeclineCompanyInvite}
+          />
         )}
+        </div>
       </main>
     </div>
   );

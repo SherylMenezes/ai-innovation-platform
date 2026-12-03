@@ -1,0 +1,265 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+/* ==========================================================================
+   Student Panel theme — the Level 2 (Ideate) look applied to every tab.
+   Scoped to .sp-shell (the Student Panel root) so the company and
+   institute panels, which share these class names, are untouched.
+
+   Alignment contract: every tab renders inside .sp-page, a single centred
+   column. Its direct children (and those of .inst-content-container) get
+   full width, no stray margins and one shared gap, so the left/right edges
+   of every banner, card and table line up on every tab.
+   ========================================================================== */
+
+.sp-shell {
+  --sp-primary: #7C3AED;
+  --sp-primary-hover: #6D28D9;
+  --sp-primary-ink: #5B21B6;
+  --sp-primary-soft: #F1EAFF;
+  --sp-navy: #0B1354;
+  --sp-ink: #1A1838;
+  --sp-text-2: #565478;
+  --sp-text-3: #7A789A;
+  --sp-line: #DFE6F7;
+  --sp-line-soft: #EDF1FB;
+  --sp-tint: #F5F8FF;
+  --sp-green: #16A34A;
+  --sp-shadow: 0 2px 4px rgba(30, 45, 110, 0.04), 0 10px 30px -10px rgba(30, 45, 110, 0.14);
+  --sp-gap: 20px;
+  --sp-page-max: 1240px;
+
+  /* Re-point the shared CompanyPanel tokens at the student palette. */
+  --theme-blue-primary: #7C3AED;
+  --theme-blue-hover: #6D28D9;
+  --theme-blue-glow: rgba(124, 58, 237, 0.4);
+  --theme-navy: #0B1354;
+  --theme-border: #DFE6F7;
+  --theme-border-subtle: #EDF1FB;
+  --text-main: #1A1838;
+  --text-secondary: #565478;
+  --text-muted: #7A789A;
+
+  align-items: flex-start;
+  background:
+    radial-gradient(900px 420px at 20% -10%, #D9E5FF 0%, transparent 60%),
+    radial-gradient(700px 380px at 100% 0%, #E9E0FF 0%, transparent 60%),
+    linear-gradient(180deg, #EEF3FF 0%, #E8EFFD 100%);
+  background-attachment: fixed;
+  font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--sp-ink);
+}
+
+/* Sidebar styles live in StudentSidebar.css. */
+
+/* ---------- Main column & alignment ---------- */
+.sp-shell .company-main {
+  flex: 1; min-width: 0; max-width: none;
+  padding: 28px 32px 64px;
+  overflow: visible;
+}
+.sp-page {
+  width: 100%;
+  max-width: var(--sp-page-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-gap);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sp-page .inst-content-container {
+  display: flex; flex-direction: column; gap: var(--sp-gap);
+  width: 100%; max-width: 100%; margin: 0;
+}
+/* Every top-level block: full width, no individual outer margins.
+   Fixed-position toasts and modals are left alone. */
+.sp-page > :not([style*="position: fixed"]),
+.sp-page .inst-content-container > :not([style*="position: fixed"]) {
+  width: 100%;
+  max-width: 100% !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box;
+}
+/* Cards inside any grid fill their cell, so card bottoms in a row line up. */
+.sp-page [style*="grid-template-columns"] > .inst-card,
+.sp-page [style*="grid-template-columns"] > .dashboard-panel { height: 100%; }
+
+/* ---------- Hero banner (every tab) ---------- */
+.sp-page .header-banner,
+.sp-page .inst-welcome-banner {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  min-height: 176px;
+  padding: 30px 250px 30px 34px !important;
+  border-radius: 26px !important;
+  overflow: visible;
+  color: #FFFFFF;
+  background:
+    radial-gradient(260px 260px at 72% -40%, rgba(255, 255, 255, 0.10) 0, rgba(255, 255, 255, 0.10) 50%, transparent 51%),
+    radial-gradient(160px 160px at 38% 140%, rgba(255, 255, 255, 0.08) 0, rgba(255, 255, 255, 0.08) 50%, transparent 51%),
+    linear-gradient(115deg, #4C1D95 0%, #6D28D9 35%, #7C3AED 60%, #4F6BED 100%) !important;
+  box-shadow: 0 18px 40px -18px rgba(76, 29, 149, 0.6) !important;
+  animation: sp-rise 0.4s ease-out;
+}
+.sp-page .header-banner .banner-left,
+.sp-page .header-banner > div:first-child { max-width: 100%; position: relative; z-index: 2; }
+.sp-page .header-banner h1,
+.sp-page .header-banner h2,
+.sp-page .banner-title,
+.sp-page .inst-title {
+  color: #FFFFFF !important;
+  font-size: 30px !important; font-weight: 800 !important; letter-spacing: -0.03em; line-height: 1.15;
+}
+.sp-page .banner-subtitle,
+.sp-page .banner-desc,
+.sp-page .inst-subtitle,
+.sp-page .header-banner p { color: rgba(255, 255, 255, 0.85) !important; }
+.sp-page .header-banner .banner-subtitle:first-child {
+  display: inline-flex; padding: 4px 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18); color: #FFE7A8 !important;
+  font-size: 11.5px !important; letter-spacing: 0.05em;
+}
+.sp-page .banner-desc { margin-bottom: 14px; }
+.sp-page .header-banner .inst-sticker {
+  position: absolute !important;
+  right: 26px !important; bottom: -14px !important;
+  width: 190px !important; height: auto !important;
+  max-width: 190px; z-index: 1;
+}
+.sp-shell .sp-page .btn-banner-action,
+.sp-shell .sp-page .header-banner button {
+  height: 42px; border: 0 !important; border-radius: 999px !important;
+  background: #FFD66B !important; color: #4A2B00 !important; text-shadow: none !important;
+  font-weight: 800 !important; box-shadow: 0 8px 18px -8px rgba(245, 158, 11, 0.8) !important;
+  transition: transform 0.15s ease;
+}
+.sp-shell .sp-page .btn-banner-action:hover,
+.sp-shell .sp-page .header-banner button:hover { transform: translateY(-2px); background: #FFCB45 !important; }
+.sp-shell .sp-page .header-banner select {
+  height: 36px; border-radius: 999px !important; border: 0 !important; padding: 0 12px !important; font-weight: 700;
+}
+
+/* Thin white sticker outline on every banner mascot (stacked 0-blur shadows
+   trace the image's transparent edge), plus the soft drop shadow. */
+.sp-shell .inst-sticker,
+.sp-shell .sd-hero-art {
+  filter: drop-shadow(2px 0 0 #FFFFFF) drop-shadow(-2px 0 0 #FFFFFF) drop-shadow(0 2px 0 #FFFFFF) drop-shadow(0 -2px 0 #FFFFFF) drop-shadow(0 12px 18px rgba(20, 8, 70, 0.35)) !important;
+}
+.sp-shell .inst-sticker:hover,
+.sp-shell .sd-hero-art:hover {
+  filter: drop-shadow(2px 0 0 #FFFFFF) drop-shadow(-2px 0 0 #FFFFFF) drop-shadow(0 2px 0 #FFFFFF) drop-shadow(0 -2px 0 #FFFFFF) drop-shadow(0 16px 24px rgba(20, 8, 70, 0.45)) !important;
+}
+
+/* ---------- Cards ---------- */
+.sp-page .dashboard-panel,
+.sp-page .inst-card {
+  border: 0;
+  border-radius: 22px !important;
+  background: #FFFFFF;
+  box-shadow: var(--sp-shadow) !important;
+  padding: 22px;
+  min-width: 0;
+  animation: sp-rise 0.4s ease-out both;
+}
+.sp-page .dashboard-panel:has(> table),
+.sp-page .dashboard-panel:has(> .perf-table-clean) { overflow-x: auto; }
+.sp-page .panel-heading, .sp-page .inst-card-title, .sp-page .inst-section-title { color: var(--sp-navy); font-weight: 800; }
+.sp-page .panel-subtext, .sp-page .inst-card-sub { color: var(--sp-text-3); }
+
+/* ---------- Stat cards ---------- */
+.sp-page .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.sp-page .stat-card {
+  position: relative; border: 0; border-radius: 20px; padding: 18px 20px; background: #FFFFFF;
+  box-shadow: var(--sp-shadow); border-bottom: 4px solid var(--sp-stat, #7C3AED);
+  animation: sp-card-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.sp-page .stat-card:nth-child(1) { --sp-stat: #2563EB; --sp-stat-soft: #E6EEFF; }
+.sp-page .stat-card:nth-child(2) { --sp-stat: #F59E0B; --sp-stat-soft: #FFF3D6; animation-delay: 0.06s; }
+.sp-page .stat-card:nth-child(3) { --sp-stat: #0D9488; --sp-stat-soft: #DDF7F3; animation-delay: 0.12s; }
+.sp-page .stat-card:nth-child(4) { --sp-stat: #C026D3; --sp-stat-soft: #FBE8FF; animation-delay: 0.18s; }
+.sp-page .stat-card:hover { transform: translateY(-3px); }
+.sp-page .stat-card.active { box-shadow: 0 0 0 3px var(--sp-stat-soft), var(--sp-shadow); }
+.sp-page .stat-tile {
+  width: 46px; height: 46px; border-radius: 15px; font-size: 20px;
+  background: var(--sp-stat-soft) !important; color: var(--sp-stat) !important; transform: rotate(-6deg);
+}
+.sp-page .stat-label { color: var(--sp-text-3); font-weight: 700; }
+.sp-page .stat-value { color: var(--sp-navy); font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.sp-page .stat-footnote { color: var(--sp-text-3); }
+
+/* ---------- Tables ---------- */
+.sp-page .perf-table-clean { width: 100%; border-collapse: separate; border-spacing: 0; }
+.sp-page .perf-table-clean th {
+  background: var(--sp-tint); color: var(--sp-text-3); border-bottom: 0; padding: 11px 14px;
+}
+.sp-page .perf-table-clean th:first-child { border-radius: 12px 0 0 12px; }
+.sp-page .perf-table-clean th:last-child { border-radius: 0 12px 12px 0; }
+.sp-page .perf-table-clean td { padding: 15px 14px; border-bottom: 1px solid var(--sp-line-soft); }
+.sp-page .perf-table-clean tr:last-child td { border-bottom: 0; }
+.sp-page .perf-table-clean tbody tr { transition: background-color 0.15s ease; }
+.sp-page .perf-table-clean tbody tr:hover td { background: #F8F5FF; }
+.sp-page .dist-bar-track { height: 8px; background: var(--sp-line-soft); }
+.sp-page .dist-bar-fill { background: linear-gradient(90deg, #A78BFA, #7C3AED) !important; }
+.sp-page .tag-badge { padding: 3px 10px; border-radius: 999px !important; font-size: 11.5px; }
+
+/* ---------- Search, inputs, selects ---------- */
+.sp-page .search-input-clean,
+.sp-page > :not(.sd-page) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.sp-page > :not(.sd-page) textarea,
+.sp-page > :not(.sd-page) select {
+  border: 1.5px solid var(--sp-line) !important;
+  border-radius: 12px !important;
+  background-color: var(--sp-tint) !important;
+  color: var(--sp-ink);
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.sp-page .search-input-clean { height: 44px; border-radius: 999px !important; }
+.sp-page .search-input-clean:focus,
+.sp-page > :not(.sd-page) input:focus,
+.sp-page > :not(.sd-page) textarea:focus,
+.sp-page > :not(.sd-page) select:focus {
+  outline: none;
+  border-color: var(--sp-primary) !important;
+  background-color: #FFFFFF !important;
+  box-shadow: 0 0 0 4px var(--sp-primary-soft);
+}
+.sp-page .search-input-wrapper svg { color: var(--sp-primary); }
+.sp-page .count-badge { border-left-color: var(--sp-line); }
+
+/* ---------- Buttons (unify shape + motion; keep each button's colours) ---------- */
+/* Not applied to the dashboard (.sd-page), which styles its own buttons. */
+.sp-page > :not(.sd-page) button {
+  font-family: inherit;
+  border-radius: 12px !important;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sp-page > :not(.sd-page) button:not(:disabled):hover { transform: translateY(-1px); }
+.sp-page > :not(.sd-page) button:not(:disabled):active { transform: scale(0.98); }
+.sp-page button:focus-visible { outline: 2px solid var(--sp-primary); outline-offset: 2px; }
+.sp-page .metric-toggle-btn.active { background: var(--sp-primary); color: #FFFFFF; }
+
+/* ---------- Motion ---------- */
+@keyframes sp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sp-card-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-shell *, .sp-shell *::before, .sp-shell *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+  .sp-page .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .sp-shell .company-main { padding: 20px 16px 48px; }
+  .sp-page .header-banner, .sp-page .inst-welcome-banner { padding: 24px 22px !important; min-height: 0; }
+  .sp-page .header-banner .inst-sticker { display: none; }
+  .sp-page .header-banner h1, .sp-page .banner-title, .sp-page .inst-title { font-size: 24px !important; }
+}
+@media (max-width: 560px) {
+  .sp-page .stats-grid { grid-template-columns: minmax(0, 1fr); }
+}

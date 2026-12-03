@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Student Panel sidebar (ss-). Frosted white column, coloured icon chips,
+   gradient active pill. Expanded 212px, rail 60px.
+   ========================================================================== */
+
+.ss-sidebar {
+  --ss-primary: #7C3AED;
+  --ss-navy: #0B1354;
+  --ss-text-2: #565478;
+  --ss-text-3: #8A8FAE;
+  --ss-line: #E3E9F8;
+  --ss-ease: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  position: sticky; top: 0; align-self: flex-start; flex-shrink: 0; z-index: 20;
+  width: 212px; height: 100vh;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 10px 10px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-right: 1px solid rgba(214, 224, 247, 0.9);
+  box-shadow: 6px 0 24px -18px rgba(30, 45, 110, 0.35);
+  font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-align: left;
+  transition: width var(--ss-ease), padding var(--ss-ease);
+}
+.ss-sidebar *, .ss-sidebar *::before, .ss-sidebar *::after { box-sizing: border-box; }
+.ss-sidebar button { font: inherit; color: inherit; cursor: pointer; }
+.ss-sidebar ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ss-sidebar :focus-visible { outline: 2px solid var(--ss-primary); outline-offset: 2px; }
+
+/* ---------- Head ---------- */
+.ss-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; min-height: 32px; }
+.ss-brand { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0; border: 0; background: none; }
+.ss-logo {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 10px;
+  background: linear-gradient(135deg, #7C3AED 0%, #4F6BED 100%); color: #FFFFFF;
+  font-size: 11.5px; font-weight: 800; letter-spacing: -0.02em;
+  box-shadow: 0 8px 16px -8px rgba(124, 58, 237, 0.8);
+}
+.ss-brand-text { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; transition: opacity var(--ss-ease); }
+.ss-brand-text strong { font-size: 13px; font-weight: 800; color: var(--ss-navy); line-height: 1.2; }
+.ss-brand-text span { font-size: 10.5px; color: var(--ss-text-3); }
+.ss-toggle {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--ss-text-3);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ss-toggle:hover { background: #F1EAFF; color: var(--ss-primary); }
+
+/* ---------- Profile card ---------- */
+.ss-profile {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px;
+  border: 0; border-radius: 14px; text-align: left; color: #FFFFFF;
+  background: linear-gradient(115deg, #4C1D95 0%, #6D28D9 45%, #7C3AED 70%, #4F6BED 100%);
+  box-shadow: 0 12px 24px -14px rgba(76, 29, 149, 0.8);
+  transition: transform 0.15s ease, padding var(--ss-ease);
+}
+.ss-profile:hover { transform: translateY(-1px); }
+.ss-avatar {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2); border: 2px solid rgba(255, 255, 255, 0.55);
+  font-size: 11px; font-weight: 800;
+}
+.ss-avatar-lvl {
+  position: absolute; right: -5px; bottom: -4px;
+  display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; padding: 0 3px;
+  border-radius: 999px; background: #FFD66B; color: #4A2B00; border: 2px solid #6D28D9;
+  font-size: 9px; font-weight: 800;
+}
+.ss-profile-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; white-space: nowrap; }
+.ss-profile-text strong { font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+.ss-profile-text > span:not(.ss-xp) { font-size: 10.5px; font-weight: 600; color: rgba(255, 255, 255, 0.8); overflow: hidden; text-overflow: ellipsis; }
+.ss-xp { display: block; height: 4px; margin-top: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.ss-xp > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #FFD66B, #F59E0B); }
+
+/* ---------- Nav ---------- */
+.ss-nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin: 0 -4px; padding: 2px 4px; scrollbar-width: thin; }
+.ss-group-label {
+  display: block; padding: 0 8px 4px;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #A3A9C6;
+  white-space: nowrap; transition: opacity var(--ss-ease);
+}
+.ss-item {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 34px; padding: 3px 7px 3px 4px; gap: 9px; border: 0; border-radius: 11px;
+  background: transparent; color: var(--ss-text-2); font-size: 12.5px; font-weight: 700; text-align: left; white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.2s ease;
+}
+.ss-item-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 26px; height: 26px; border-radius: 8px;
+  background: color-mix(in srgb, var(--item) 12%, white); color: var(--item);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, color 0.15s ease;
+}
+.ss-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; transition: opacity var(--ss-ease); }
+.ss-item:hover { background: #F4F1FF; color: var(--ss-navy); }
+.ss-item:hover .ss-item-icon { transform: rotate(-8deg) scale(1.06); }
+.ss-item.is-active {
+  background: linear-gradient(100deg, #7C3AED 0%, #6D28D9 60%, #4F6BED 100%);
+  color: #FFFFFF; box-shadow: 0 10px 20px -10px rgba(124, 58, 237, 0.9);
+}
+.ss-item.is-active .ss-item-icon { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; transform: none; }
+.ss-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px;
+  background: #E11D48; color: #FFFFFF; font-size: 10px; font-weight: 800;
+}
+.ss-item.is-active .ss-badge { background: #FFFFFF; color: var(--ss-primary); }
+
+/* ---------- Foot ---------- */
+.ss-foot { padding-top: 8px; border-top: 1px solid var(--ss-line); }
+
+/* ---------- Rail (collapsed) ---------- */
+.ss-sidebar.is-rail { width: 60px; padding: 14px 8px 10px; overflow: visible; }
+.is-rail .ss-head { flex-direction: column; justify-content: center; gap: 10px; padding: 0; }
+.is-rail .ss-brand-text,
+.is-rail .ss-profile-text,
+.is-rail .ss-item-label,
+.is-rail .ss-group-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); opacity: 0; }
+.is-rail .ss-profile { justify-content: center; padding: 7px 0; border-radius: 12px; }
+.is-rail .ss-nav { overflow: visible; gap: 10px; }
+.is-rail .ss-group + .ss-group { padding-top: 10px; border-top: 1px solid var(--ss-line); }
+.is-rail .ss-item { justify-content: center; padding: 5px 0; }
+.is-rail .ss-badge {
+  position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 9.5px;
+  border: 2px solid #FFFFFF;
+}
+/* Tooltips in rail mode */
+.is-rail [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; left: calc(100% + 12px); top: 50%; transform: translate(-4px, -50%);
+  padding: 6px 10px; border-radius: 8px; background: var(--ss-navy); color: #FFFFFF;
+  font-size: 12.5px; font-weight: 700; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.15s ease, transform 0.15s ease; z-index: 50;
+  box-shadow: 0 8px 18px -8px rgba(11, 19, 84, 0.6);
+}
+.is-rail .ss-profile { position: relative; }
+.is-rail [data-tip]:hover::after,
+.is-rail [data-tip]:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-sidebar, .ss-sidebar * { transition: none !important; }
+}
