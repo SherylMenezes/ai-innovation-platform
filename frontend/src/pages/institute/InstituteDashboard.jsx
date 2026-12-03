@@ -8,6 +8,7 @@ import AddSectionDialog from "./AddSectionDialog";
 import Icon from "./InstituteIcons";
 import StickerArt from "./StickerArt";
 import explorerArt from "../../assets/institute-explorer.webp";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 function StatCard({ icon, tone, label, value, suffix, note, noteTone }) {
   return (
@@ -125,6 +126,8 @@ function TopStudents({ students, onNavigate }) {
 }
 
 export default function InstituteDashboard({ onNavigate, onShowInvite }) {
+  // Signed-in institutes see their own name; the sample data's name is the preview fallback.
+  const { isLive, orgName, contactName } = useOrgIdentity();
   const { accessToken, user } = useAuth();
   const [groupId, setGroupId] = useState("");
   const cacheKey = `institute.dashboard.${user?.id}.${groupId || "all"}`;
@@ -189,10 +192,14 @@ export default function InstituteDashboard({ onNavigate, onShowInvite }) {
     <div className="inst-dashboard">
       <div className="inst-header">
         <div className="inst-header-main">
-          <h1 className="inst-title inst-header-name">{data?.institute_name || "Institute Panel"}</h1>
+          <h1 className="inst-title inst-header-name">{(isLive ? orgName : data?.institute_name) || "Institute Panel"}</h1>
           <div className="inst-header-row">
             <div>
-              {data?.institute_name && <p className="inst-header-label">Institute Panel</p>}
+              {(isLive || data?.institute_name) && (
+                <p className="inst-header-label">
+                  {isLive && contactName ? `Welcome back, ${contactName}` : "Institute Panel"}
+                </p>
+              )}
               <p className="inst-subtitle">How your students are doing across every active challenge.</p>
             </div>
             <div className="inst-actions">

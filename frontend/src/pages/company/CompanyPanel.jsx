@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import "./CompanyPanel.css";
 
 import StickerArt from "./StickerArt";
+import useOrgIdentity, { orgInitials } from "../../hooks/useOrgIdentity";
 import explorerArt from "../../assets/institute-explorer.webp";
 
 // Sub-pages matching BRD & Backlog
@@ -23,6 +24,8 @@ import {
 } from "./mockData";
 
 export default function CompanyPanel({ onLogout }) {
+  // Signed-in companies see their own name; mockCompany is the preview fallback.
+  const { isLive, orgName, contactName } = useOrgIdentity(mockCompany.name);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState("Dashboard");
 
@@ -32,11 +35,11 @@ export default function CompanyPanel({ onLogout }) {
       <aside className={`company-sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
         <div className="sidebar-header">
           <div className="sidebar-brand" onClick={() => setActiveTab("Dashboard")}>
-            <div className="sidebar-logo">CP</div>
+            <div className="sidebar-logo">{isLive ? orgInitials(orgName, "CP") : "CP"}</div>
             {!sidebarCollapsed && (
               <div className="sidebar-title">
-                <h2>Company Panel</h2>
-                <span>Enterprise workspace</span>
+                <h2 title={isLive ? orgName : undefined}>{isLive ? orgName : "Company Panel"}</h2>
+                <span>{isLive && contactName ? contactName : "Enterprise workspace"}</span>
               </div>
             )}
           </div>
@@ -175,8 +178,10 @@ export default function CompanyPanel({ onLogout }) {
             {/* 1. HEADER BANNER */}
             <section className="header-banner">
               <div className="banner-left">
-                <h1 className="banner-title">{mockCompany.name}</h1>
-                <div className="banner-subtitle">Enterprise Innovation Panel</div>
+                <h1 className="banner-title">{orgName}</h1>
+                <div className="banner-subtitle">
+                  {isLive && contactName ? `Enterprise Innovation Panel · Welcome back, ${contactName}` : "Enterprise Innovation Panel"}
+                </div>
                 <p className="banner-desc">Crowdsourcing challenges, reviewing AI solutions, and scouting engineering talent.</p>
 
                 <div className="banner-controls">

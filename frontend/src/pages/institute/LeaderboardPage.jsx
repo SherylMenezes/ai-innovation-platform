@@ -13,6 +13,7 @@ import leaderboardArt from "../../assets/institute-leaderboard.webp";
 import "./Students.css";
 import "./Groups.css";
 import "./InstituteModules.css";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 const TICK_MS = 2800;
 const FLASH_MS = 2400;
@@ -29,6 +30,7 @@ function Movement({ delta }) {
 }
 
 export default function LeaderboardPage() {
+  const { orgName: instituteName } = useOrgIdentity(sampleDashboard.institute_name);
   const grades = getClassOptions();
   const assignments = listAssignments();
   const [scope, setScope] = useState("institution");
@@ -114,7 +116,7 @@ export default function LeaderboardPage() {
   return (
     <div className="stu-page">
       <PageHero
-        eyebrow={`Insights · ${sampleDashboard.institute_name}`}
+        eyebrow={`Insights · ${instituteName}`}
         title="Leaderboard"
         art={leaderboardArt}
         summary={live ? "Live · rankings update as scores come in" : "Paused · rankings are not updating"}

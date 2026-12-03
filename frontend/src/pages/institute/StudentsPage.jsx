@@ -14,6 +14,7 @@ import {
 import StickerArt from "./StickerArt";
 import studentsArt from "../../assets/institute-students.webp";
 import "./Students.css";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 const PAGE_SIZE = 10;
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -73,6 +74,7 @@ function ConfirmDeactivate({ student, onConfirm, onClose }) {
 }
 
 export default function StudentsPage() {
+  const { orgName: instituteName } = useOrgIdentity(sampleDashboard.institute_name);
   // The roster lives in studentsData; this copy is re-read after every change.
   const [students, setStudents] = useState(listStudents);
   const [now] = useState(() => Date.now());
@@ -88,7 +90,6 @@ export default function StudentsPage() {
   const [confirming, setConfirming] = useState(null);
   const [toast, setToast] = useState(null);
 
-  const instituteName = sampleDashboard.institute_name;
   const grades = useMemo(() => getClassOptions(), []);
   const gradeOrder = useMemo(
     () => Object.fromEntries(grades.flatMap((g, gi) => g.sections.map((s, si) => [s.id, gi * 100 + si]))),

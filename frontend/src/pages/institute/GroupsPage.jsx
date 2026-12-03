@@ -15,6 +15,7 @@ import "./Students.css";
 import StickerArt from "./StickerArt";
 import groupsArt from "../../assets/institute-groups.webp";
 import "./Groups.css";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 const TABS = [
   { key: "classes", label: "Classes & sections", icon: "groups" },
@@ -198,6 +199,7 @@ function TeamsTab({ teams, students, grades, onOpenTeam, onCreate }) {
 }
 
 export default function GroupsPage() {
+  const { orgName: instituteName } = useOrgIdentity(sampleDashboard.institute_name);
   const [tab, setTab] = useState("classes");
   // Data lives in the sample modules; bumping this re-reads it after a change.
   const [, setVersion] = useState(0);
@@ -261,7 +263,7 @@ export default function GroupsPage() {
       <header className="inst-header stu-hero">
         <div className="inst-header-main">
           <div>
-            <p className="stu-hero-eyebrow">Manage · {sampleDashboard.institute_name}</p>
+            <p className="stu-hero-eyebrow">Manage · {instituteName}</p>
             <h1 className="inst-title inst-header-name">Groups</h1>
           </div>
           <div className="inst-header-row">

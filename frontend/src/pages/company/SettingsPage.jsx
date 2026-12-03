@@ -1,8 +1,15 @@
 import React, { useState } from "react";
 import { mockCompany } from "./mockData";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 export default function SettingsPage() {
-  const [company, setCompany] = useState(mockCompany);
+  const identity = useOrgIdentity(mockCompany.name);
+  // Start from the signed-in company's real name; the rest is still sample settings.
+  const [company, setCompany] = useState(() => ({
+    ...mockCompany,
+    name: identity.orgName,
+    ...(identity.isLive ? { type: "company" } : {}),
+  }));
   const [saved, setSaved] = useState(false);
 
   const handleSubmit = (e) => {
@@ -19,6 +26,32 @@ export default function SettingsPage() {
           <p className="page-subheading">Update institution profile, global join token, and AI automated reminders.</p>
         </div>
       </div>
+
+      {identity.isLive && (
+        <div className="data-card" style={{ maxWidth: "720px", marginBottom: "20px" }}>
+          <h3 style={{ margin: "0 0 12px" }}>Account</h3>
+          <dl style={{ display: "grid", gridTemplateColumns: "minmax(120px, max-content) 1fr", gap: "8px 16px", margin: 0 }}>
+            <dt>Company</dt>
+            <dd style={{ margin: 0 }}>{identity.orgName}</dd>
+            <dt>Contact person</dt>
+            <dd style={{ margin: 0 }}>{identity.contactName || "—"}</dd>
+            <dt>Email</dt>
+            <dd style={{ margin: 0, overflowWrap: "anywhere" }}>{identity.contactEmail || "—"}</dd>
+            <dt>Website</dt>
+            <dd style={{ margin: 0, overflowWrap: "anywhere" }}>
+              {identity.website ? <a href={identity.website} target="_blank" rel="noreferrer noopener">{identity.website}</a> : "—"}
+            </dd>
+            <dt>Status</dt>
+            <dd style={{ margin: 0, textTransform: "capitalize" }}>{identity.orgStatus}</dd>
+            {identity.memberSince && (
+              <>
+                <dt>Member since</dt>
+                <dd style={{ margin: 0 }}>{new Date(identity.memberSince).toLocaleDateString()}</dd>
+              </>
+            )}
+          </dl>
+        </div>
+      )}
 
       <div className="data-card" style={{ maxWidth: "720px" }}>
         <form onSubmit={handleSubmit}>

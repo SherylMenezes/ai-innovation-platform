@@ -3,6 +3,7 @@ import InstituteDashboard from "./InstituteDashboard";
 import Icon from "./InstituteIcons";
 import InviteDialog from "./InviteDialog";
 import StudentsPage from "./StudentsPage";
+import useOrgIdentity, { orgInitials } from "../../hooks/useOrgIdentity";
 import "./InstitutePanel.css";
 
 // Sidebar sections with their own page (Dashboard and Students are rendered separately).
@@ -79,7 +80,42 @@ function ComingSoon({ label, onBack }) {
   );
 }
 
+// Settings isn't built yet; signed-in institutes at least see their account.
+function AccountDetails({ identity, onBack }) {
+  const rows = [
+    ["Institution", identity.orgName],
+    ["Contact person", identity.contactName],
+    ["Email", identity.contactEmail],
+    ["Website", identity.website],
+    ["Status", identity.orgStatus && identity.orgStatus[0].toUpperCase() + identity.orgStatus.slice(1)],
+    ["Member since", identity.memberSince && new Date(identity.memberSince).toLocaleDateString()],
+  ];
+  return (
+    <div className="inst-card inst-coming">
+      <h1 className="inst-title">Settings</h1>
+      <p className="inst-subtitle">Your institution's account. More settings are on the way.</p>
+      <dl className="inst-account">
+        {rows.map(([label, value]) => (
+          <div key={label} className="inst-account-row">
+            <dt>{label}</dt>
+            <dd>
+              {label === "Website" && value
+                ? <a href={value} target="_blank" rel="noreferrer noopener">{value}</a>
+                : value || "—"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" className="inst-btn inst-btn--outline" onClick={onBack}>
+        Back to dashboard
+      </button>
+    </div>
+  );
+}
+
 export default function InstitutePanel({ onLogout }) {
+  const identity = useOrgIdentity();
+  const { isLive, orgName, contactName } = identity;
   const [section, setSection] = useState(() => {
     const saved = readStored(SECTION_KEY);
     return SECTIONS.some((s) => s.key === saved) ? saved : "dashboard";
@@ -189,10 +225,14 @@ export default function InstitutePanel({ onLogout }) {
             }
           }}
         >
-          <span className="inst-sidebar-logo" aria-hidden="true">IP</span>
+          <span className="inst-sidebar-logo" aria-hidden="true">
+            {isLive ? orgInitials(orgName, "IP") : "IP"}
+          </span>
           <div>
-            <span className="inst-sidebar-title">Institute Panel</span>
-            <span className="inst-sidebar-sub">Admin workspace</span>
+            <span className="inst-sidebar-title" title={isLive ? orgName : undefined}>
+              {isLive ? orgName : "Institute Panel"}
+            </span>
+            <span className="inst-sidebar-sub">{isLive && contactName ? contactName : "Admin workspace"}</span>
           </div>
         </div>
 
@@ -229,7 +269,11 @@ export default function InstitutePanel({ onLogout }) {
             <LazyPage name={section} />
           </Suspense>
         ) : (
-          <ComingSoon label={current.label} onBack={() => goTo("dashboard")} />
+          section === "settings" && isLive ? (
+            <AccountDetails identity={identity} onBack={() => goTo("dashboard")} />
+          ) : (
+            <ComingSoon label={current.label} onBack={() => goTo("dashboard")} />
+          )
         )}
       </main>
 

@@ -162,6 +162,10 @@
   letter-spacing: 0.02em;
 }
 
+.inst-sidebar-brand > div {
+  min-width: 0;
+}
+
 .inst-sidebar-title {
   font-weight: 800;
   color: var(--inst-navy);
@@ -170,6 +174,15 @@
 .inst-sidebar-sub {
   font-size: 12px;
   color: var(--inst-text-3);
+}
+
+/* Real organization names can be long: keep them on one line. */
+.inst-sidebar-title,
+.inst-sidebar-sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .inst-nav-group {
@@ -1308,4 +1321,30 @@
 
 @keyframes inst-fade-in {
   from { opacity: 0; }
+}
+
+/* Settings > account details for signed-in institutes */
+.inst-account {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+  margin: 8px 0 20px;
+  text-align: left;
+}
+
+.inst-account-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 140px) 1fr;
+  gap: 12px;
+}
+
+.inst-account-row dt {
+  color: var(--inst-text-3);
+  font-weight: 600;
+}
+
+.inst-account-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }

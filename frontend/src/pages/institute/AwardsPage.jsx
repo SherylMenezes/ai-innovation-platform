@@ -17,10 +17,12 @@ import awardsArt from "../../assets/institute-awards.webp";
 import "./Students.css";
 import "./Groups.css";
 import "./InstituteModules.css";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 const ICON = { innovation: "bolt", "top-student": "star", team: "students" };
 
 export default function AwardsPage() {
+  const { orgName: instituteName } = useOrgIdentity(sampleDashboard.institute_name);
   const [, setVersion] = useState(0);
   const [tab, setTab] = useState("awards");
   const [creating, setCreating] = useState(false);
@@ -30,7 +32,6 @@ export default function AwardsPage() {
   const [confirm, setConfirm] = useState(null); // { title, body, label, action }
   const [query, setQuery] = useState("");
   const [toast, showToast] = useToast();
-  const instituteName = sampleDashboard.institute_name;
 
   const refresh = (message) => {
     setVersion((v) => v + 1);

@@ -16,6 +16,7 @@ import assignmentsArt from "../../assets/institute-assignments.webp";
 import "./Students.css";
 import "./Groups.css";
 import "./InstituteModules.css";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 function Meter({ value, total, color, label }) {
   const pct = total ? Math.round((value / total) * 100) : 0;
@@ -28,6 +29,7 @@ function Meter({ value, total, color, label }) {
 }
 
 export default function AssignmentsPage() {
+  const { orgName: instituteName } = useOrgIdentity(sampleDashboard.institute_name);
   const [, setVersion] = useState(0);
   const [view, setView] = useState("active");
   const [query, setQuery] = useState("");
@@ -58,7 +60,7 @@ export default function AssignmentsPage() {
   return (
     <div className="stu-page">
       <PageHero
-        eyebrow={`Manage · ${sampleDashboard.institute_name}`}
+        eyebrow={`Manage · ${instituteName}`}
         title="Assignments"
         art={assignmentsArt}
         summary={`${active.length} active · ${dueSoon} due this week · ${closed.length} closed`}

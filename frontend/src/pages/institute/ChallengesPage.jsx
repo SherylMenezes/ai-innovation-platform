@@ -15,6 +15,7 @@ import challengesArt from "../../assets/institute-challenges.webp";
 import "./Students.css";
 import "./Groups.css";
 import "./InstituteModules.css";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 const SOURCES = [
   { key: "", label: "All sources" },
@@ -24,6 +25,7 @@ const SOURCES = [
 ];
 
 function ChallengeDrawer({ challenge, onAssign, onClose }) {
+  const { orgName: instituteName } = useOrgIdentity(sampleDashboard.institute_name);
   const ref = useModalDialog(onClose);
   const ours = listAssignments().filter((a) => a.challengeId === challenge.id);
   return (
@@ -41,7 +43,7 @@ function ChallengeDrawer({ challenge, onAssign, onClose }) {
               {challenge.source === "institution" && <span className="stu-tag stu-tag--info">Created by us</span>}
             </div>
             <h2 id="chl-drawer-title">{challenge.title}</h2>
-            <p>{challenge.company ? `Posted by ${challenge.company}` : challenge.source === "institution" ? sampleDashboard.institute_name : "Platform challenge library"}</p>
+            <p>{challenge.company ? `Posted by ${challenge.company}` : challenge.source === "institution" ? instituteName : "Platform challenge library"}</p>
           </div>
         </header>
         <div className="stu-drawer-body">
@@ -94,6 +96,7 @@ function ChallengeDrawer({ challenge, onAssign, onClose }) {
 }
 
 export default function ChallengesPage() {
+  const { orgName: instituteName } = useOrgIdentity(sampleDashboard.institute_name);
   const [, setVersion] = useState(0);
   const [type, setType] = useState("all");
   const [theme, setTheme] = useState("");
@@ -125,7 +128,7 @@ export default function ChallengesPage() {
   return (
     <div className="stu-page">
       <PageHero
-        eyebrow={`Explore · ${sampleDashboard.institute_name}`}
+        eyebrow={`Explore · ${instituteName}`}
         title="Challenges"
         art={challengesArt}
         summary={`${challenges.length} challenges · ${challenges.filter((c) => c.source === "institution").length} created by you · ${assignedIds.size} assigned`}

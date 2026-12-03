@@ -12,6 +12,7 @@ import reportsArt from "../../assets/institute-reports.webp";
 import "./Students.css";
 import "./Groups.css";
 import "./InstituteModules.css";
+import useOrgIdentity from "../../hooks/useOrgIdentity";
 
 const SUBMISSION_SERIES = [
   { key: "submitted", label: "Submitted", color: STATUS.submitted },
@@ -38,6 +39,7 @@ function Kpi({ kpi }) {
 }
 
 export default function ReportsPage() {
+  const { orgName: instituteName } = useOrgIdentity(sampleDashboard.institute_name);
   const grades = getClassOptions();
   const [range, setRange] = useState("12w");
   const [classId, setClassId] = useState("");
@@ -47,7 +49,6 @@ export default function ReportsPage() {
   const report = buildReport({ range, classId });
   const tables = reportTables(report);
   const table = (id) => tables.find((t) => t.id === id);
-  const instituteName = sampleDashboard.institute_name;
 
   const doExport = async (kind) => {
     setBusy(kind);
